@@ -52,17 +52,12 @@ Only write when a setting changes; verify by reading back.
   20.0 C   : 00 C8 -> 42 87 82 47 00 C8
   20.5 C   : 00 CD -> 42 87 82 47 00 CD
 
-  Note     : With an external thermostat, the effective room setpoint
-             may be governed by that thermostat instead.
-
 4. CH holiday room temperature (P10) [R/W]
 ------------------------------------------
   Read     : 41 87 82 4F
   Write    : 42 87 82 4F HI LO
   Encoding : UInt16, value = temperature in degrees C * 10
   Example  : 18.5 C -> 42 87 82 4F 00 B9
-  Note     : This is the holiday setpoint, not the command to activate
-             Holiday mode. Also listed under P10 in parameters.txt.
 
 5. DHW comfort temperature [R/W]
 --------------------------------
@@ -94,15 +89,3 @@ CH Eco, Comfort and Holiday mode codes
 CH schedule (P11-P24)
 DHW schedule (P25-P29)
 DHW boost command (P95)
-
-Related configuration (see parameters.txt)
------------------------------------------
-P7      - CH electric backup prohibition
-P8      - DHW electric backup prohibition
-P10     - Holiday room temperature
-P30-P33 - Heating curve and room temperature influence
-P70     - Circulation pump speed selection
-
-A stored setpoint or mode setting is not necessarily the active
-operating phase. Compressor load and other live telemetry should be
-kept separate from this control mapping.

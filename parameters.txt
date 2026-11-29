@@ -74,7 +74,7 @@ P9 - Firmware version [R]
   Read     : 41 C2 00 98
   Encoding : UInt16 big-endian / 100
   Observed : 0A AD -> 27.33
-  Write    : not tested; treat as read-only
+  Write    : not applicable 
 
 P10 - Holiday room temperature [R/W]
   Read     : 41 87 82 4F
@@ -141,27 +141,17 @@ P70 - Circulation pump speed selection [R/W]
   Note     : preserve the lower nibble and high byte. Setting 1 caused a
              pump fault on the tested installation; use settings 2-4 there.
 
-  Related registers (not the P70 selection itself):
-    41 87 81 BB -> two identical percentage bytes
-    41 87 81 BF -> two identical percentage bytes
-    Observed codes: 32 = 50, 43 = 67, 54 = 84, 64 = 100 percent.
-    Writing a percentage word alone did not change P70 on the display.
-    Control P70 through 81B7; do not write these percentage registers
-    independently based on the present findings.
-
 Investigation status (not confirmed mappings)
 ---------------------------------------------
 P4-P5   : skipped
 P11-P24 : not visible with external thermostat in the tested configuration
-P25-P29 : NNB (DHW scheduling; P26 scanned without a verified mapping)
+P25-P29 : TBD (DHW scheduling; P26 scanned without a verified mapping)
 P34     : unused according to the installation manual
-P35-P37 : NNB
-P40-P43 : NNB
-P50-P55 : NNB
-P57     : NNB
-P60-P63 : NNB
-P71-P80 : NNB
-P94-P97 : NNB
+P35-P37 : TBD
+P40-P43 : TBD
+P50-P55 : TBD
+P57     : TBD
+P60-P63 : TBD
+P71-P80 : TBD
+P94-P97 : TBD
 
-Candidate registers are intentionally excluded from the confirmed mapping.
-See modes.txt for CH/DHW operating modes and their temperature setpoints.

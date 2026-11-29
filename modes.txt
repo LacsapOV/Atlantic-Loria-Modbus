@@ -1,0 +1,108 @@
+Atlantic Loria Duo - Operating modes and setpoints
+==================================================
+Tested on: Loria Duo 6008, firmware 27.33
+
+CH  = central heating
+DHW = domestic hot water
+R/W = read and write confirmed
+NNB = not mapped or not confirmed
+
+Protocol
+--------
+Read function  : 41
+Write function : 42
+All command bytes below are hexadecimal and exclude the slave address,
+transport header and CRC. For group 87 the two data bytes are HI LO.
+Always read before writing and preserve unrelated bytes and bits.
+Only write when a setting changes; verify by reading back.
+
+1. CH operating mode [R/W]
+--------------------------
+  Read     : 41 87 82 41
+  Write    : 42 87 82 41 HI LO
+  Encoding : UInt16, big-endian response/payload
+
+  Data       Mode       Status / example write
+  00 00      Off        confirmed: 42 87 82 41 00 00
+  00 04      Program    confirmed: 42 87 82 41 00 04
+
+  Eco, Comfort and Holiday: codes not confirmed for CH.
+  Do not assume CH uses all the same mode codes as DHW.
+
+2. DHW operating mode [R/W]
+---------------------------
+  Read     : 41 87 82 43
+  Write    : 42 87 82 43 HI LO
+  Encoding : UInt16, big-endian response/payload
+
+  Data       Mode       Example write
+  00 00      Off        42 87 82 43 00 00
+  00 02      Eco        42 87 82 43 00 02
+  00 03      Comfort    42 87 82 43 00 03
+  00 04      Program    42 87 82 43 00 04
+
+  Mode code 00 01: not confirmed.
+
+3. CH comfort room temperature [R/W]
+------------------------------------
+  Read     : 41 87 82 47
+  Write    : 42 87 82 47 HI LO
+  Encoding : UInt16, value = temperature in degrees C * 10
+
+  20.0 C   : 00 C8 -> 42 87 82 47 00 C8
+  20.5 C   : 00 CD -> 42 87 82 47 00 CD
+
+  Note     : With an external thermostat, the effective room setpoint
+             may be governed by that thermostat instead.
+
+4. CH holiday room temperature (P10) [R/W]
+------------------------------------------
+  Read     : 41 87 82 4F
+  Write    : 42 87 82 4F HI LO
+  Encoding : UInt16, value = temperature in degrees C * 10
+  Example  : 18.5 C -> 42 87 82 4F 00 B9
+  Note     : This is the holiday setpoint, not the command to activate
+             Holiday mode. Also listed under P10 in parameters.txt.
+
+5. DHW comfort temperature [R/W]
+--------------------------------
+  Read     : 41 87 81 79
+  Write    : 42 87 81 79 V LL
+  Encoding : high byte, UInt8, degrees C
+
+  46 C     : V = 2E -> 42 87 81 79 2E LL
+  47 C     : V = 2F -> 42 87 81 79 2F LL
+
+  LL is the current low byte and must be preserved.
+
+6. DHW eco temperature [R/W]
+----------------------------
+  Read     : 41 87 82 63
+  Write    : 42 87 82 63 V LL
+  Encoding : high byte, UInt8, degrees C
+
+  20 C     : V = 14 -> 42 87 82 63 14 LL
+  40 C     : V = 28 -> 42 87 82 63 28 LL
+
+  LL is the current low byte and must be preserved.
+  Observed on the tested 6008: 14 00 (20 C).
+
+Not yet mapped
+--------------
+CH eco room temperature
+CH Eco, Comfort and Holiday mode codes
+CH schedule (P11-P24)
+DHW schedule (P25-P29)
+DHW boost command (P95)
+
+Related configuration (see parameters.txt)
+-----------------------------------------
+P7      - CH electric backup prohibition
+P8      - DHW electric backup prohibition
+P10     - Holiday room temperature
+P30-P33 - Heating curve and room temperature influence
+P70     - Circulation pump speed selection
+
+A stored setpoint or mode setting is not necessarily the active
+operating phase. Compressor load and other live telemetry should be
+kept separate from this control mapping.

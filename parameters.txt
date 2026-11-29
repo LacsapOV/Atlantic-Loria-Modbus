@@ -1,0 +1,167 @@
+Atlantic Loria Duo - P-parameters
+=================================
+Tested on: Loria Duo 6008, firmware 27.33
+
+Protocol
+--------
+Read function  : 41
+Write function : 42
+All command bytes below are hexadecimal and exclude the slave address,
+transport header and CRC. A write command includes the two data bytes.
+
+For group 87, reading a word at address X returns HI LO, where LO is
+mem[X] and HI is mem[X+1]. A write changes both bytes. Always read the
+current word first and preserve unrelated bytes and bits. Only write
+when the value changes. Verify by reading back and checking the display.
+
+Notation: HH = current high byte; LL = current low byte; V = encoded value.
+R/W = read and write confirmed; R = read confirmed; NNB = not mapped.
+
+Confirmed P-parameters
+----------------------
+
+P1 - Time of day [R/W]
+  Read     : 41 C4 77 86
+  Write    : 42 C4 77 86 HOUR MIN
+  Encoding : two unsigned bytes, hour then minute (binary, not BCD)
+  Example  : 12:30 -> 0C 1E
+  Write    : 42 C4 77 86 0C 1E
+
+P2 - Date (month/day) [R/W]
+  Read     : 41 C4 77 79
+  Write    : 42 C4 77 79 MONTH DAY
+  Encoding : two unsigned bytes, month then day (binary, not BCD)
+  Example  : November 29 -> 0B 1D
+  Write    : 42 C4 77 79 0B 1D
+
+P3 - Year [R/W]
+  Read     : 41 C4 77 76
+  Write    : 42 C4 77 76 HI LO
+  Encoding : UInt16, big-endian response/payload
+  Example  : 2026 -> 07 EA
+  Write    : 42 C4 77 76 07 EA
+
+P6 - Cooling authorization [R/W]
+  Read     : 41 87 81 ED
+  Write    : 42 87 81 ED HH LL
+  Encoding : low byte, bit 0 (mask 01)
+  Values   : 0 = not authorized; 1 = authorized
+  Decode   : LL & 0x01
+  Encode   : (LL & 0xFE) | value
+  Observed : 00 04 -> 00 05 (disabled -> enabled)
+
+P7 - CH electric backup prohibition [R/W]
+  Read     : 41 87 82 23
+  Write    : 42 87 82 23 HH LL
+  Encoding : low byte, bit 2 (mask 04)
+  Values   : 0 = allowed; 1 = prohibited
+  Decode   : (LL & 0x04) >> 2
+  Encode   : (LL & 0xFB) | (value << 2)
+  Observed : 14 05 -> 14 01 (prohibited -> allowed)
+  Note     : preserve P8 and all other bits.
+
+P8 - DHW electric backup prohibition [R/W]
+  Read     : 41 87 82 23
+  Write    : 42 87 82 23 HH LL
+  Encoding : low byte, bit 1 (mask 02)
+  Values   : 0 = allowed; 1 = prohibited
+  Decode   : (LL & 0x02) >> 1
+  Encode   : (LL & 0xFD) | (value << 1)
+  Observed : 14 05 -> 14 07 (allowed -> prohibited)
+  Note     : preserve P7 and all other bits.
+
+P9 - Firmware version [R]
+  Read     : 41 C2 00 98
+  Encoding : UInt16 big-endian / 100
+  Observed : 0A AD -> 27.33
+  Write    : not tested; treat as read-only
+
+P10 - Holiday room temperature [R/W]
+  Read     : 41 87 82 4F
+  Write    : 42 87 82 4F HI LO
+  Encoding : UInt16, value = temperature in degrees C * 10
+  Example  : 18.5 C -> 00 B9
+  Write    : 42 87 82 4F 00 B9
+
+P30 - Heating curve slope, circuit 1 [R/W]
+  Read     : 41 87 82 5B
+  Write    : 42 87 82 5B HH V
+  Encoding : low byte, UInt8 / 10
+  Range    : 0.1 to 4.0 (installation manual)
+  Example  : slope 0.4, offset +3.5 C -> 23 04
+  Write    : 42 87 82 5B 23 04
+  Note     : preserve P31 (high byte).
+
+P31 - Heating curve offset, circuit 1 [R/W]
+  Read     : 41 87 82 5B
+  Write    : 42 87 82 5B V LL
+  Encoding : high byte, signed Int8 / 10 (two's complement)
+  Range    : -4.5 to +4.5 C (installation manual)
+  Example  : offset +4.0 C, slope 0.3 -> 28 03
+  Write    : 42 87 82 5B 28 03
+  Note     : preserve P30 (low byte).
+
+P32 - Maximum heating flow temperature, circuit 1 [R/W]
+  Read     : 41 87 81 AF
+  Write    : 42 87 81 AF HH V
+  Encoding : low byte, UInt8, degrees C
+  Range    : 20 to 55 C (installation manual; observe system limits)
+  Observed : 14 23 -> 14 28 -> 14 23 (35 -> 40 -> 35 C)
+  Example  : 35 C with current high byte 14
+  Write    : 42 87 81 AF 14 23
+  Note     : physical byte 81AF; also visible as high byte at 81AE.
+             Preserve the neighboring byte. Do not exceed floor/system limits.
+
+P33 - Room temperature influence, circuit 1 [R/W]
+  Read     : 41 87 82 65
+  Write    : 42 87 82 65 HH V
+  Encoding : low byte, UInt8, percent
+  Range    : 0 to 100 percent
+  Observed : 32 00 -> 32 0A -> 32 00 (0 -> 10 -> 0 percent)
+  Example  : 10 percent with current high byte 32
+  Write    : 42 87 82 65 32 0A
+  Note     : preserve the high byte (possible circuit 2 setting).
+
+P70 - Circulation pump speed selection [R/W]
+  Read     : 41 87 81 B7
+  Write    : 42 87 81 B7 HH LL
+  Encoding : upper nibble of the low byte (mask F0, shift 4)
+  Decode   : (LL & 0xF0) >> 4
+  Encode   : (LL & 0x0F) | (value << 4)
+  Settings :
+    Display   Low byte*    Pump percentage
+       1         17              50 (percent observed; nibble predicted)
+       2         27              67 (confirmed)
+       3         37              84 (confirmed)
+       4         47             100 (confirmed)
+    * With the lower nibble equal to 7.
+  Observed : 02 27, 02 37, 02 47
+  Example  : stand 3, with current word 02 27
+  Write    : 42 87 81 B7 02 37
+  Note     : preserve the lower nibble and high byte. Setting 1 caused a
+             pump fault on the tested installation; use settings 2-4 there.
+
+  Related registers (not the P70 selection itself):
+    41 87 81 BB -> two identical percentage bytes
+    41 87 81 BF -> two identical percentage bytes
+    Observed codes: 32 = 50, 43 = 67, 54 = 84, 64 = 100 percent.
+    Writing a percentage word alone did not change P70 on the display.
+    Control P70 through 81B7; do not write these percentage registers
+    independently based on the present findings.
+
+Investigation status (not confirmed mappings)
+---------------------------------------------
+P4-P5   : skipped
+P11-P24 : not visible with external thermostat in the tested configuration
+P25-P29 : NNB (DHW scheduling; P26 scanned without a verified mapping)
+P34     : unused according to the installation manual
+P35-P37 : NNB
+P40-P43 : NNB
+P50-P55 : NNB
+P57     : NNB
+P60-P63 : NNB
+P71-P80 : NNB
+P94-P97 : NNB
+
+Candidate registers are intentionally excluded from the confirmed mapping.
+See modes.txt for CH/DHW operating modes and their temperature setpoints.

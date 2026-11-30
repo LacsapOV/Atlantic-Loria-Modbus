@@ -1,0 +1,190 @@
+Atlantic Loria Duo - Information display (i-parameters)
+======================================================
+Reference unit: Loria Duo 6008, firmware 27.33
+Display reference: Installation manual 1715-NL, section 8.1, page 48.
+Register sources: mapped.txt, collector v0.4.0 and confirmed P1/i7 tests.
+
+Protocol
+--------
+Read function : 41
+All command bytes are hexadecimal and exclude the slave address,
+transport header and CRC. No write commands are defined in this file.
+BE = big-endian response data; Int16 = signed 16-bit; UInt16 = unsigned.
+TBD = not mapped or exact information-display mapping not confirmed.
+A known read register does not imply a separate side-by-side display test for every item.
+Some information items are hidden depending on configuration or state.
+
+Information display
+-------------------
+
+i1 - Time of day
+  Read     : 41 C4 77 86
+  Encoding : two UInt8 bytes, hour then minute (binary)
+  Example  : 0C 1E = 12:30
+  Note     : same clock register as P1 in parameters.txt.
+
+i2 - Outside temperature
+  Read     : 41 C6 66 01
+  Encoding : Int16 BE / 10, degrees C
+
+i3 - Circuit 1 supply water temperature
+  Read     : 41 C4 17 8F
+  Encoding : Int16 BE / 10, degrees C
+
+i4 - Circuit 1 supply water temperature setpoint
+  Read     : 41 C6 15 04
+  Encoding : Int16 BE / 10, degrees C
+
+i5 - Return water temperature
+  Read     : 41 C4 17 DA
+  Encoding : Int16 BE / 10, degrees C
+
+i6 - Water flow rate
+  Read     : 41 C4 74 B9
+  Encoding : UInt16 BE / 10, litres/min
+
+i7 - Compressor modulation level
+  Read     : 41 81 77 4A
+  Encoding : one UInt8 byte, percent (0..100)
+
+i8 - CH electric backup heater status [TBD]
+  Read     : unknown
+  Display  : 0 = off; 1 = on
+  Note     : actual heater status, not P7 (backup prohibition).
+
+i9 - Circuit 2 supply water temperature [TBD]
+  Read     : unknown
+  Display  : degrees C
+
+i10 - Circuit 2 supply water temperature setpoint [TBD]
+  Read     : unknown
+  Display  : degrees C
+
+i11 - DHW tank temperature
+  Read     : 41 C4 35 61
+  Encoding : Int16 BE / 10, degrees C
+  Note     : tank sensor near the bottom on the reference installation.
+
+i12 - DHW temperature setpoint
+  Read     : 41 C1 74 EC
+  Encoding : UInt16 BE / 10, degrees C
+  Note     : active DHW setpoint; verified by setpoint changes. Separate
+             from the stored comfort/eco settings in modes.txt.
+
+i13 - Heat pump state [TBD]
+  Read     : unknown (exact display-state register)
+  Display  : see State codes below.
+  Related  : 41 C4 0F C2 (observed internal operating phase, UInt16 BE)
+             41 C4 30 FD (combined stage/phase, two bytes)
+  Warning  : internal phase codes differ from the documented i13 codes;
+             these are not confirmed substitutes for i13.
+
+i14 - Heating circuit 1 state [TBD]
+  Read     : unknown
+  Display  : see State codes below.
+
+i15 - Heating circuit 2 state [TBD]
+  Read     : unknown
+  Display  : see State codes below.
+
+i16 - DHW circuit state [TBD]
+  Read     : unknown
+  Display  : see State codes below.
+
+i17 - DHW electric backup heater status [TBD]
+  Read     : unknown
+  Display  : 0 = off; 1 = on
+  Note     : actual heater status, not P8 (backup prohibition).
+
+i18 - Outdoor unit fault code [TBD]
+  Read     : unknown
+  Display  : outdoor-unit fault code; see manual section 8.3, page 51.
+
+Energy consumption counters
+---------------------------
+The following display items represent consumed energy, not produced heat.
+Monthly values are displayed in kWh; annual values are displayed in MWh.
+The raw register encodings are unknown.
+
+i30 - Heating energy consumed, current month [TBD]
+  Read     : unknown
+  Display  : kWh
+
+i31 - Heating energy consumed, previous month [TBD]
+  Read     : unknown
+  Display  : kWh
+
+i32 - Heating energy consumed, current year [TBD]
+  Read     : unknown
+  Display  : MWh
+
+i33 - Heating energy consumed, previous year [TBD]
+  Read     : unknown
+  Display  : MWh
+
+i40 - Cooling energy consumed, current month [TBD]
+  Read     : unknown
+  Display  : kWh
+
+i41 - Cooling energy consumed, previous month [TBD]
+  Read     : unknown
+  Display  : kWh
+
+i42 - Cooling energy consumed, current year [TBD]
+  Read     : unknown
+  Display  : MWh
+
+i43 - Cooling energy consumed, previous year [TBD]
+  Read     : unknown
+  Display  : MWh
+
+i50 - DHW energy consumed, current month [TBD]
+  Read     : unknown
+  Display  : kWh
+
+i51 - DHW energy consumed, previous month [TBD]
+  Read     : unknown
+  Display  : kWh
+
+i52 - DHW energy consumed, current year [TBD]
+  Read     : unknown
+  Display  : MWh
+
+i53 - DHW energy consumed, previous year [TBD]
+  Read     : unknown
+  Display  : MWh
+
+State codes (display values from the installation manual)
+---------------------------------------------------------
+These are decimal display codes, not verified Modbus encodings.
+
+i13 - Heat pump state
+  0 = Waiting
+  1 = Heating
+  2 = Cooling
+  3 = Fault
+  4 = Emergency operation
+  5 = Locked
+  6 = Defrost active
+  7 = Test mode
+
+i14 / i15 - Heating circuit state
+  0 = Waiting
+  1 = Comfort heating
+  2 = Reduced heating
+  3 = Comfort cooling
+  4 = Reduced cooling
+  5 = Holiday / absence mode
+  6 = Controlled by room module
+  7 = Frost protection active
+  8 = Floor drying mode
+  9 = Tariff input active
+
+i16 - DHW circuit state
+  0 = Waiting
+  1 = Comfort charging active
+  2 = Reduced charging active
+  3 = Anti-legionella charging
+  4 = Frost protection active
+  5 = Forced operation (DHW boost)
+

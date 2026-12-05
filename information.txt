@@ -100,6 +100,15 @@ i18 - Outdoor unit fault code [TBD]
   Read     : unknown
   Display  : outdoor-unit fault code; see manual section 8.3, page 51.
 
+Related RAM values (6004, not the display items themselves)
+----------------------------------------------------------
+See ram.txt. Most useful:
+  87 F68C/F68D  active channel (0x20 CH / 0x50 DHW), compressor on (bit 0x08),
+                circulation pump on (bit 0x01) - close to i13/i14/i16
+  87 FCD0       CH demand; drops to <= 20 while the compressor runs during
+                defrost (7 of 7 defrosts recognised, 29 Nov) - see i13 code 6
+  87 FCDC/FCE4  produced heat today CH / DHW, 0.01 Wh (32-bit), not consumption
+
 Energy consumption counters
 ---------------------------
 The following display items represent consumed energy, not produced heat.

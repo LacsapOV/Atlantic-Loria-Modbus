@@ -1,0 +1,80 @@
+Atlantic Loria Duo - Working memory (RAM) findings
+==================================================
+Tested on: Loria Duo 6004 (R410A, 2020), Fujitsu WOYA060LFCA outdoor unit
+Tools: own ESP32 RS485 board, read 41 87 <addr>, write 42 87 <addr> <HI> <LO>
+Period: 28 Nov - 5 Dec 2026. All values below are from that unit only.
+
+Byte order reminder: 41 87 X returns mem[X+1] mem[X] (HI LO). A memory dump
+made with step 2 therefore shows each byte pair swapped.
+
+Readable areas (same as memory_ranges.txt): 87 8000-87FF and 87 F100-FFFF.
+Other 87 addresses answer with exception C1 02.
+
+1. EEPROM table <-> RAM copy
+----------------------------
+87 8131-8300 (persistent table) is a byte-for-byte copy of RAM 87 F2C0-F48F:
+RAM address = table address + 0x718F. Display changes appear in both.
+Writes to the RAM copy of a setpoint (e.g. F3D6 for 8247) are acknowledged
+but NOT executed (the value is restored at once). Write setpoints in the table.
+
+2. Writable RAM (no EEPROM wear)
+--------------------------------
+2a. Week schedules 87 F94A-FA1F - see parameters.txt (P11-P29).
+
+2b. Forced heating stop timer (P36 timer) [R/W]
+  Read     : 41 87 F1 E8
+  Write    : 42 87 F1 E8 HI LO
+  Encoding : UInt16, seconds remaining
+  Behaviour:
+    - Set by the controller when the room setpoint drops while P36 > 0:
+      e.g. 24.0 -> 19.0 C with P36 = 1.0 C/h -> 18000 s (5 h).
+    - Writing a value starts, extends, shortens or (0) ends the stop:
+        F1E8 = 60 during a 5 h stop -> timer 0 after 1 min, compressor
+                                   running again a few minutes later
+        F1E8 = 600 while running   -> compressor stopped within ~1 min
+    - Only accepted when P36 (87 8292) > 0. With P36 = 0 a written value is
+      reset to 0 at once.
+    - Blocks central heating only. DHW still starts and runs; the timer keeps
+      counting.
+    - The circulation pump runs ~3 min after the stop, then stays off until
+      the timer ends; restart ~1 min after 0 (F1A2/F1A4 permitting).
+    - The controller does not enforce a minimum run time here: writing while
+      the compressor runs costs an extra start.
+  Use      : anti-cycling and price-based pauses without EEPROM writes.
+
+3. Status and demand (read)
+---------------------------
+87 F68C (word F68C:F68D)
+  High byte (F68D): 0x20 = CH channel, 0x50 = DHW channel
+  Low byte  (F68C): bit 0x08 = compressor on, bit 0x01 = circulation pump on,
+                    bit 0x40 = toggles now and then (unknown)
+  Examples: 20 09 CH running, 20 01 CH idle with pump, 20 00 pause (pump off),
+            50 01 DHW starting, 50 09 DHW running.
+87 FCD0 (low byte)  CH demand. 0 when idle; <= 20 for >= 3 min while the
+                    compressor runs = defrost (7/7 on 29 Nov).
+87 FCD4 (low byte)  DHW demand, > 0 during DHW.
+87 F275 (word)      active flow target x 10 (e.g. 0x010D = 26.9 C; DHW 0x023A
+                    = 57.0 C; 0 during a forced stop). F4B5/F4B6 hold a copy.
+81 77 4A            compressor load % (same as i7).
+
+4. Timers
+---------
+87 F1A2 (F1A3 min, F1A2 s)  start-to-start timer: 10 min from each start.
+87 F1A4 (F1A5 min, F1A4 s)  3 min from each stop.
+The compressor restarts only when both are 0. This gives off-time =
+max(3, 10 - run) minutes after short runs (159/164 cycles, 4 Dec), i.e. at
+most 6 starts per hour. F1A2 is NOT a minimum run time.
+
+5. Energy counters (produced heat, not consumption)
+---------------------------------------------------
+87 FCDC-FCDF  CH heat today, 32-bit little-endian, 0.01 Wh
+87 FCE4-FCE7  DHW heat today, 32-bit little-endian, 0.01 Wh
+Increment per minute / 6000 = average kW in that minute.
+
+6. Cycling on mild days (observation)
+-------------------------------------
+Minimum compressor output ~2 kW (15 % load) vs house demand ~1.5 kW. Runs end
+on supply overshoot (FCD0 35-62 in the last minute), then max(3, 10 - run)
+minutes off. At ~6 C outdoor (demand ~2.4 kW) the same unit ran 4 h without
+a stop. A forced stop via F1E8 right after a natural stop extends the
+off-time without an extra start.

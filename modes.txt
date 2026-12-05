@@ -24,10 +24,15 @@ Only write when a setting changes; verify by reading back.
 
   Data       Mode       Status / example write
   00 00      Off        confirmed: 42 87 82 41 00 00
+  00 01      Holiday    read confirmed (6004): display "suitcase" -> 00 01
+  00 02      Eco        read confirmed (6004)
+  00 03      Comfort    read confirmed (6004); write 00 03 -> 00 04 confirmed
   00 04      Program    confirmed: 42 87 82 41 00 04
 
-  Eco, Comfort and Holiday: codes not confirmed for CH.
-  Do not assume CH uses all the same mode codes as DHW.
+  Codes 01-03 were found on a Loria Duo 6004 by setting each mode on the
+  display and reading 87 8241 (table dumps 87 8131-8300, 28 Nov 2026).
+  Only the low byte changed. Writing 01 (holiday) is not recommended: the
+  holiday duration in days is not in this table.
 
 2. DHW operating mode [R/W]
 ---------------------------
@@ -51,6 +56,17 @@ Only write when a setting changes; verify by reading back.
 
   20.0 C   : 00 C8 -> 42 87 82 47 00 C8
   20.5 C   : 00 CD -> 42 87 82 47 00 CD
+
+3b. CH eco (reduced) room temperature [R/W]
+--------------------------------------------
+  Read     : 41 87 82 4B
+  Write    : 42 87 82 4B HI LO
+  Encoding : UInt16, value = temperature in degrees C * 10
+  17.5 C   : 00 AF -> 42 87 82 4B 00 AF   (confirmed on a 6004, 29 Nov 2026)
+  Note     : this is the "eco" setpoint used in Eco mode and outside the
+             Program comfort blocks. Keep eco <= comfort.
+  Related  : 41 C6 15 0F = active room setpoint (follows comfort or eco,
+             depending on mode and schedule). It is not the comfort value.
 
 4. CH holiday room temperature (P10) [R/W]
 ------------------------------------------
@@ -84,8 +100,6 @@ Only write when a setting changes; verify by reading back.
 
 Not yet mapped
 --------------
-CH eco room temperature
-CH Eco, Comfort and Holiday mode codes
-CH schedule (P11-P24)
-DHW schedule (P25-P29)
 DHW boost command (P95)
+(CH eco temperature: see 3b. CH mode codes: see 1. Schedules P11-P29:
+see parameters.txt.)

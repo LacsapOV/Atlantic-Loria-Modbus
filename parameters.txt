@@ -83,6 +83,34 @@ P10 - Holiday room temperature [R/W]
   Example  : 18.5 C -> 00 B9
   Write    : 42 87 82 4F 00 B9
 
+P11-P24 / P25-P29 - Week schedules (CH circuit 1/2, DHW) [R/W]
+  Tested on a Loria Duo 6004 (Nov/Dec 2026). Two copies exist:
+    EEPROM table (what the display shows and keeps after power loss)
+      87 8300-8329  CH circuit 1 schedule
+      87 832A-8353  CH circuit 2 schedule (06:00-22:00 factory default)
+      87 8354-837D  copy of circuit 1
+      87 837E-83A7  copy of circuit 2
+      87 83A8-83D1  DHW schedule
+    Working memory (RAM, what the controller actually follows)
+      87 F94B-F974  CH circuit 1, F975 = P11 day selection
+      87 F976-F99F  CH circuit 2
+      87 F9CC-F9F5  copy of circuit 1
+      87 F9A1-F9CA  DHW, F9CB = P25 day selection
+  Encoding : 7 days x 6 bytes = 42 bytes per schedule:
+             start1, end1, start2, end2, start3, end3
+             value x 15 minutes (quarter hours); 0x60 = 24:00;
+             0x64 = slot not used.
+  Day order: day 1 = SUNDAY, day 7 = Saturday.
+  Day select (P11/P25): 01-07 = one day, 0A = whole week.
+  Example  : DHW 09:30-19:30 every day -> 26 4E 64 64 64 64 per day
+             (0x26 = 38 x 15 min = 09:30, 0x4E = 78 x 15 min = 19:30)
+  Writing  : RAM writes (42 87 F9xx) take effect immediately (verified: the
+             active DHW setpoint 41 C1 74 EC switched 40 -> 55 -> 40 C) and
+             cause no EEPROM wear, but are not stored: the display keeps
+             showing the EEPROM copy. Whether a power cycle restores RAM
+             from EEPROM was not tested (very likely).
+             Remember the 87 byte order: a word read at X is mem[X+1] mem[X].
+
 P30 - Heating curve slope, circuit 1 [R/W]
   Read     : 41 87 82 5B
   Write    : 42 87 82 5B HH V
@@ -122,6 +150,16 @@ P33 - Room temperature influence, circuit 1 [R/W]
   Write    : 42 87 82 65 32 0A
   Note     : preserve the high byte (possible circuit 2 setting).
 
+P36 - Accelerated reduction ("versneld verlagen") [R/W]
+  Read     : 41 87 82 92
+  Write    : 42 87 82 92 HH V
+  Encoding : low byte, UInt8 / 10, degrees C per hour (1.0 -> 0A, 4.0 -> 28)
+  Observed : 01 00 (0) -> 01 0A (1.0) -> 01 00 -> 01 28 (4.0) on a 6004
+  Note     : preserve the high byte. With P36 > 0, every drop of the room
+             setpoint (e.g. comfort -> eco) forces a heating stop of
+             (drop in K) / P36 hours. The remaining time is a RAM timer,
+             see ram.txt (87 F1E8). Works only without a room sensor.
+
 P70 - Circulation pump speed selection [R/W]
   Read     : 41 87 81 B7
   Write    : 42 87 81 B7 HH LL
@@ -141,13 +179,19 @@ P70 - Circulation pump speed selection [R/W]
   Note     : preserve the lower nibble and high byte. Setting 1 caused a
              pump fault on the tested installation; use settings 2-4 there.
 
+P72 - (meaning per installation manual) [R/W]
+  Read     : 41 87 81 E7
+  Write    : 42 87 81 E7 V LL
+  Encoding : high byte (= byte 81E8), UInt8, degrees C directly
+  Observed : 10 01 -> 11 01 -> 10 01 (16 -> 17 -> 16) on a 6004
+  Note     : found by table dumps; the only byte that changed. Preserve LL.
+
 Investigation status (not confirmed mappings)
 ---------------------------------------------
 P4-P5   : skipped
-P11-P24 : not visible with external thermostat in the tested configuration
-P25-P29 : TBD (DHW scheduling; P26 scanned without a verified mapping)
+P11-P29 : see "Week schedules" above (6004)
 P34     : unused according to the installation manual
-P35-P37 : TBD
+P35, P37: TBD (P36 see above)
 P40-P43 : TBD
 P50-P55 : TBD
 P57     : TBD

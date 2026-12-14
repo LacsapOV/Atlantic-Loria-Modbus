@@ -37,11 +37,11 @@ Connection diagram from the Delta Dore TyPAS ATL manual to help locate the Molex
 
 <img src="https://github.com/LacsapOV/Atlantic-Loria-Modbus/blob/main/assets/688105651-809a0025-6496-4eed-83d0-4668467c4f11.png" width="250">
 
-Wiring from the Molex connector to the main PCB. There is no need to open the PCB compartment to connect the cable.
+Wiring from the Molex connector to the main PCB. 
 
 <img src="https://raw.githubusercontent.com/LacsapOV/Atlantic-Loria-Modbus/refs/heads/main/assets/700065302-5b93fb8c-2da6-41ad-b5a1-9c09e25ebedc.png" width="250">
 
-External view of the Molex connector, including wire colour identification.
+External view of the Molex connector, including wire colour identification. There is no need to open the PCB compartment to connect the cable.
 
 <img src="https://raw.githubusercontent.com/LacsapOV/Atlantic-Loria-Modbus/refs/heads/main/assets/700065304-b68c0055-3b54-4fb2-8479-919207d733d5.png" width="250">
 
